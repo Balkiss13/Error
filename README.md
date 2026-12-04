@@ -77,6 +77,7 @@ L'application complète sera accessible à `http://localhost:3001/`.
 
 ## Accès démonstration (Login / Mot de passe)
 
+- **Démo en ligne (Vercel)** : https://error-sigma.vercel.app
 - **Identifiant** : `admin@explorer.dev`
 - **Mot de passe** : `AdminMonitor2026!`
 

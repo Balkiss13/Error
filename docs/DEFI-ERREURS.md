@@ -93,8 +93,8 @@ npm run server
 
 ### 3. Lien de démonstration et identifiants
 
+- **Démo en ligne (Vercel)** : https://error-sigma.vercel.app
 - **URL locale (dev)** : `http://localhost:4200/` (ou `http://localhost:3001/` en mode production Node)
-- **URL Vercel (après déploiement)** : voir [DEPLOIEMENT-VERCEL.md](DEPLOIEMENT-VERCEL.md)
 - **Login administrateur** : `admin@explorer.dev`
 - **Mot de passe** : `AdminMonitor2026!`
 
