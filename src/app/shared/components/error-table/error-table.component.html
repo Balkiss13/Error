@@ -1,0 +1,39 @@
+<div class="error-table-container">
+  <table class="error-table" *ngIf="errors; else noErrors">
+    <thead>
+      <tr>
+        <th class="col-level">Level</th>
+        <th class="col-message">Message</th>
+        <th class="col-component">Component</th>
+        <th class="col-source">Source</th>
+        <th class="col-time">Time</th>
+        <th class="col-status">Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr
+        *ngFor="let error of errors"
+        class="error-row"
+        (click)="onRowClick(error)"
+      >
+        <td class="col-level">
+          <eem-severity-badge [level]="error.level" size="small"></eem-severity-badge>
+        </td>
+        <td class="col-message">
+          <div class="message-text">{{ error.message }}</div>
+        </td>
+        <td class="col-component">{{ error.component }}</td>
+        <td class="col-source">{{ error.source }}</td>
+        <td class="col-time">{{ getRelativeTime(error.timestamp) }}</td>
+        <td class="col-status">
+          <span class="status-badge status-{{ error.status.toLowerCase() }}">
+            {{ error.status }}
+          </span>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  <ng-template #noErrors>
+    <div class="no-data">No errors to display</div>
+  </ng-template>
+</div>

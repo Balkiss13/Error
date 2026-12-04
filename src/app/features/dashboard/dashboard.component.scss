@@ -1,0 +1,151 @@
+.dashboard {
+  padding: 2rem;
+  max-width: 1400px;
+  margin: 0 auto;
+
+  &__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+  }
+
+  &__title {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #f1f5f9;
+    margin: 0;
+  }
+
+  .btn-clear {
+    padding: 0.625rem 1.25rem;
+    background: #ef4444;
+    border: none;
+    border-radius: 0.375rem;
+    color: #fff;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+
+    &:hover {
+      background: #dc2626;
+    }
+  }
+
+  &__stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .stat-card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 0.5rem;
+    padding: 1.5rem;
+    transition: all 0.2s;
+
+    &:hover {
+      border-color: #e07a5f;
+      transform: translateY(-2px);
+    }
+
+    &__label {
+      font-size: 0.875rem;
+      color: #94a3b8;
+      margin-bottom: 0.5rem;
+    }
+
+    &__value {
+      font-size: 2rem;
+      font-weight: 700;
+      margin: 0;
+    }
+  }
+
+  &__content {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 1.5rem;
+  }
+
+  &__section {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 0.5rem;
+    padding: 1.5rem;
+  }
+
+  .section-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: #f1f5f9;
+    margin: 0 0 1rem 0;
+  }
+
+  .level-distribution {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .level-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+
+    &__info {
+      display: flex;
+      flex-direction: column;
+      min-width: 80px;
+    }
+
+    &__label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #94a3b8;
+      text-transform: uppercase;
+    }
+
+    &__count {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #f1f5f9;
+    }
+
+    &__track {
+      flex: 1;
+      height: 8px;
+      background: #334155;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    &__fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.3s ease;
+    }
+
+    &__percentage {
+      min-width: 50px;
+      font-size: 0.875rem;
+      color: #94a3b8;
+      text-align: right;
+    }
+  }
+
+  .recent-errors {
+    min-height: 400px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .dashboard {
+    &__content {
+      grid-template-columns: 1fr;
+    }
+  }
+}

@@ -1,0 +1,73 @@
+<div class="filter-bar">
+  <div class="filter-bar__search">
+    <input
+      type="text"
+      class="search-input"
+      placeholder="Search errors..."
+      [value]="filter.searchQuery || ''"
+      (input)="onSearchChange($any($event.target).value)"
+    />
+  </div>
+
+  <div class="filter-bar__sections">
+    <div class="filter-section">
+      <h4 class="filter-section__title">Level</h4>
+      <div class="filter-section__options">
+        <button
+          *ngFor="let level of errorLevels"
+          class="filter-chip"
+          [class.active]="isLevelSelected(level)"
+          (click)="toggleLevel(level)"
+        >
+          {{ level }}
+        </button>
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <h4 class="filter-section__title">Status</h4>
+      <div class="filter-section__options">
+        <button
+          *ngFor="let status of errorStatuses"
+          class="filter-chip"
+          [class.active]="isStatusSelected(status)"
+          (click)="toggleStatus(status)"
+        >
+          {{ status }}
+        </button>
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <h4 class="filter-section__title">Source</h4>
+      <div class="filter-section__options">
+        <button
+          *ngFor="let source of errorSources"
+          class="filter-chip"
+          [class.active]="isSourceSelected(source)"
+          (click)="toggleSource(source)"
+        >
+          {{ source }}
+        </button>
+      </div>
+    </div>
+
+    <div class="filter-section" *ngIf="availableComponents.length > 0">
+      <h4 class="filter-section__title">Component</h4>
+      <div class="filter-section__options">
+        <button
+          *ngFor="let component of availableComponents"
+          class="filter-chip"
+          [class.active]="isComponentSelected(component)"
+          (click)="toggleComponent(component)"
+        >
+          {{ component }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="filter-bar__actions">
+    <button class="btn-clear" (click)="onClear()">Clear All</button>
+  </div>
+</div>

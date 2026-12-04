@@ -1,0 +1,26 @@
+<div class="error-card" [class.clickable]="clickable" (click)="onClick()">
+  <div class="error-card__header">
+    <eem-severity-badge [level]="error.level" size="small"></eem-severity-badge>
+    <span class="timestamp">{{ getRelativeTime(error.timestamp) }}</span>
+  </div>
+  
+  <div class="error-card__body">
+    <h3 class="error-card__title">{{ error.message }}</h3>
+    <div class="error-card__meta">
+      <span class="meta-item">
+        <span class="meta-label">Component:</span>
+        <span class="meta-value">{{ error.component }}</span>
+      </span>
+      <span class="meta-item">
+        <span class="meta-label">Source:</span>
+        <span class="meta-value">{{ error.source }}</span>
+      </span>
+    </div>
+  </div>
+
+  <div class="error-card__footer">
+    <span class="status-badge status-{{ error.status.toLowerCase() }}">
+      {{ error.status }}
+    </span>
+  </div>
+</div>

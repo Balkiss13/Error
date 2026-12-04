@@ -1,0 +1,32 @@
+<div class="error-list">
+  <div class="error-list__header">
+    <h1 class="error-list__title">Error Log</h1>
+  </div>
+
+  <eem-filter-bar
+    [filter]="currentFilter"
+    [availableComponents]="availableComponents"
+    (filterChange)="onFilterChange($event)"
+    (clearFilters)="onClearFilters()"
+  ></eem-filter-bar>
+
+  <div class="error-list__content" *ngIf="loading$ | async; else loaded">
+    <div class="loading-state">Loading errors...</div>
+  </div>
+
+  <ng-template #loaded>
+    <div class="error-list__content">
+      <eem-error-table
+        *ngIf="filteredErrors$ | async as errors"
+        [errors]="errors"
+        (rowClick)="onRowClick($event)"
+      ></eem-error-table>
+
+      <eem-empty-state
+        *ngIf="(filteredErrors$ | async)?.length === 0"
+        title="No errors found"
+        message="Try adjusting your filters or check back later."
+      ></eem-empty-state>
+    </div>
+  </ng-template>
+</div>

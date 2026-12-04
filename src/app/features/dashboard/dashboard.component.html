@@ -1,0 +1,44 @@
+<div class="dashboard">
+  <div class="dashboard__header">
+    <h1 class="dashboard__title">Error Monitor Dashboard</h1>
+    <button class="btn-clear" (click)="clearAllErrors()">Clear All Errors</button>
+  </div>
+
+  <div class="dashboard__stats">
+    <div class="stat-card" *ngFor="let card of statCards">
+      <div class="stat-card__label">{{ card.label }}</div>
+      <div class="stat-card__value" [style.color]="card.color">{{ card.value }}</div>
+    </div>
+  </div>
+
+  <div class="dashboard__content">
+    <div class="dashboard__section">
+      <h2 class="section-title">Error Level Distribution</h2>
+      <div class="level-distribution">
+        <div class="level-bar" *ngFor="let item of levelDistribution">
+          <div class="level-bar__info">
+            <span class="level-bar__label">{{ item.level }}</span>
+            <span class="level-bar__count">{{ item.count }}</span>
+          </div>
+          <div class="level-bar__track">
+            <div 
+              class="level-bar__fill" 
+              [style.width.%]="item.percentage"
+              [style.background-color]="getLevelColor(item.level)"
+            ></div>
+          </div>
+          <span class="level-bar__percentage">{{ item.percentage.toFixed(1) }}%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="dashboard__section">
+      <h2 class="section-title">Recent Errors</h2>
+      <div class="recent-errors">
+        <eem-error-table 
+          [errors]="filteredErrors$ | async" 
+        ></eem-error-table>
+      </div>
+    </div>
+  </div>
+</div>
