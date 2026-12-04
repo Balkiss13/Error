@@ -18,11 +18,11 @@ git commit -m "Initial commit - Explorer Error Monitor"
 ```
 
 2. Créer un nouveau dépôt sur GitHub (si ce n'est pas déjà fait)
-   - Dépôt existant : https://github.com/Balkissdmi/Erreur.git
+   - Dépôt existant : https://github.com/Balkiss13/Error.git
 
 3. Connecter le dépôt local et pousser :
 ```bash
-git remote add origin https://github.com/Balkissdmi/Erreur.git
+git remote add origin https://github.com/Balkiss13/Error.git
 git branch -M main
 git push -u origin main
 ```

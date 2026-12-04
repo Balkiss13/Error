@@ -32,7 +32,7 @@ L'interface d'administration permet de retrouver les erreurs des derniers jours 
 
 ### 1. Dépôt du projet annexe
 
-**Dépôt GitHub :** https://github.com/Balkissdmi/Erreur.git
+**Dépôt GitHub :** https://github.com/Balkiss13/Error.git
 
 ### 2. Documentation d'installation et configuration
 
@@ -40,7 +40,7 @@ L'interface d'administration permet de retrouver les erreurs des derniers jours 
 
 ```bash
 # Cloner le dépôt
-git clone https://github.com/Balkissdmi/Erreur.git
+git clone https://github.com/Balkiss13/Error.git
 cd explorer-error-monitor
 
 # Installer les dépendances
