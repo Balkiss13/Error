@@ -1,47 +1,49 @@
 # Explorer Error Monitor
 
-Système centralisé de journalisation et de surveillance des erreurs pour applications web. Conçu pour capturer, stocker et analyser les erreurs provenant de diverses sources.
+Système centralisé de journalisation et de surveillance des erreurs pour applications web. Conçu pour capturer, persister (IndexedDB + API REST optionnelle), filtrer et analyser les erreurs provenant de multiples niveaux techniques et métier.
 
 ## Éléments attendus du défi
 
 ### 1. Enregistrement des erreurs à plusieurs niveaux
 
-Le système capture automatiquement les erreurs aux niveaux suivants :
+Le système capture automatiquement ou sur appel explicite les erreurs aux niveaux suivants :
 
-- **Erreurs Angular** : Exceptions non gérées dans les composants et services Angular
-- **Erreurs JavaScript** : Erreurs globales via `window.onerror`
-- **Rejets de Promesses** : Promesses non gérées (`unhandledrejection`)
-- **Erreurs HTTP** : Réponses HTTP 4xx et 5xx, erreurs réseau, timeouts
-- **Erreurs IndexedDB** : Échecs des opérations de base de données
-- **Erreurs Business Logic** : Erreurs métier signalées manuellement
+- **Erreurs Angular** (`ANGULAR`) : Exceptions non gérées dans les composants et services Angular via `GlobalErrorHandler`
+- **Erreurs JavaScript** (`JAVASCRIPT`) : Erreurs globales via `window.onerror`
+- **Rejets de Promesses** (`JAVASCRIPT`) : Promesses non gérées via `window.onunhandledrejection`
+- **Erreurs HTTP & Serveur** (`HTTP` / `SERVER`) : Réponses HTTP 4xx/5xx via `ErrorInterceptor`
+- **Erreurs Réseau** (`NETWORK`) : Échecs réseau / timeouts (`status === 0`) via `ErrorInterceptor`
+- **Erreurs SQL** (`SQL`) : Requêtes SQL en échec détectées via `ErrorInterceptor` (`type: 'SQL_ERROR'`) ou signalées via `reportSqlError()`
+- **Erreurs IndexedDB** (`INDEXEDDB`) : Échecs d'ouverture ou de transaction remontés via `ErrorDatabaseService.databaseError$`
+- **Erreurs métier** (`BUSINESS`) : Événements et alertes métier via `reportBusinessError()`
 
 ### 2. Consultation des erreurs
 
-L'interface d'administration permet de :
-- Consulter les erreurs des derniers jours
+L'interface d'administration protégée par authentification (`/login` + `AuthGuard`) permet de :
+- Consulter les erreurs des derniers jours (filtres rapides `24h`, `7 derniers jours`, `30 jours` ou plage `Du / Au`)
 - Voir pour chaque erreur :
-  - Date et heure précise
-  - Composant concerné
-  - Message utile au diagnostic
-  - Niveau de sévérité (INFO, WARNING, ERROR, CRITICAL)
-  - Source de l'erreur
-  - Stack trace (si disponible)
-  - Statut (NEW, INVESTIGATING, RESOLVED)
+  - **Date et heure exactes** (`dd/MM/yyyy HH:mm:ss` + temps relatif et timestamp ISO 8601 dans les détails)
+  - **Composant concerné**
+  - **Message utile au diagnostic**
+  - **Niveau de sévérité** (`INFO`, `WARNING`, `ERROR`, `CRITICAL`)
+  - **Source de l'erreur** (`ANGULAR`, `JAVASCRIPT`, `HTTP`, `NETWORK`, `INDEXEDDB`, `SQL`, `SERVER`, `BUSINESS`)
+  - **Statut** (`NEW`, `INVESTIGATING`, `RESOLVED`) modifiable directement depuis la table ou la fiche détail
+  - **Stack trace et contexte additionnel** sur la page `/errors/:id`
+- Déclencher des anomalies de test à chaque couche depuis l'onglet **Simulateur** (`/simulator`)
 
 ## Installation
 
 ### Prérequis
 
 - Node.js 18.x ou supérieur
-- npm 6.x ou supérieur
-- Angular CLI 14.x ou supérieur
+- npm 8.x ou supérieur
 
 ### Étapes d'installation
 
 1. Cloner le dépôt :
 ```bash
 git clone https://github.com/Balkiss13/Error.git
-cd explorer-error-monitor
+cd Error
 ```
 
 2. Installer les dépendances :
@@ -49,263 +51,78 @@ cd explorer-error-monitor
 npm install
 ```
 
-3. Lancer le serveur de développement :
+3. Démarrer en mode développement :
+
+- **Mode complet (Frontend Angular + Backend Node API sur port 3001)** :
 ```bash
-ng serve
+# Terminal 1 : démarrer l'API de persistance partagée et endpoints de test
+npm run server
+
+# Terminal 2 : démarrer l'application Angular avec proxy /api
+npm start
+```
+L'application sera accessible à `http://localhost:4200/`.
+
+- **Mode standalone (Frontend seul avec persistance IndexedDB)** :
+```bash
+npm start
 ```
 
-L'application sera accessible à `http://localhost:4200/`.
+- **Mode production local (Frontend compilé servi par Node.js)** :
+```bash
+npm run build
+npm run server
+```
+L'application complète sera accessible à `http://localhost:3001/`.
+
+## Accès démonstration (Login / Mot de passe)
+
+- **Identifiant** : `admin@explorer.dev`
+- **Mot de passe** : `AdminMonitor2026!`
 
 ## Configuration
 
 ### Fichiers et rôles
 
-Voici les fichiers clés et leur rôle dans l'enregistrement ou la transmission des erreurs :
+#### Capture et transmission des erreurs
 
-#### Capture des erreurs
+- **`src/app/core/handlers/global-error.handler.ts`** (lignes 1-65)
+  - Rôle : Implémente `ErrorHandler` pour intercepter les exceptions Angular (lignes 10-14), configure `window.onerror` (lignes 40-56) et `window.onunhandledrejection` (lignes 58-63).
+- **`src/app/core/interceptors/error.interceptor.ts`** (lignes 1-87)
+  - Rôle : Intercepte les requêtes HTTP sortantes (lignes 20-39) ; capture les erreurs réseau `status === 0` (lignes 53-56), les erreurs SQL backend `type === 'SQL_ERROR'` (lignes 58-68) et les réponses HTTP 4xx/5xx (lignes 70-77). Ignore `/api/errors` et `/api/auth` par défaut (ligne 15).
+- **`src/app/core/services/error-monitor.service.ts`** (lignes 1-317)
+  - Rôle : Point d'entrée central de collecte avec déduplication fenêtrée (`DEDUP_WINDOW_MS = 2000`, ligne 8) et abonnement aux pannes IndexedDB (lignes 23-27).
+  - Méthodes : `reportAngularError()` (lignes 51-73), `reportJavaScriptError()` (lignes 75-101), `reportUnhandledRejection()` (lignes 103-133), `reportHttpError()` (lignes 135-174), `reportNetworkError()` (lignes 176-194), `reportIndexedDBError()` (lignes 196-214), `reportSqlError()` (lignes 216-236), `reportBusinessError()` (lignes 238-253).
 
-- **`src/app/core/handlers/global-error.handler.ts`** (lignes 1-42)
-  - Rôle : Intercepte les exceptions Angular non gérées et les erreurs JavaScript globales
-  - Configure `window.onerror` et `unhandledrejection` pour capturer les erreurs runtime
-  - Transmet toutes les erreurs au `ErrorMonitorService`
+#### Stockage et API partagée
 
-- **`src/app/core/interceptors/error.interceptor.ts`** (lignes 1-82)
-  - Rôle : Intercepte toutes les requêtes HTTP pour détecter les erreurs 4xx, 5xx et réseau
-  - Permet d'ignorer certaines URLs ou codes de statut
-  - Transmet les erreurs HTTP au `ErrorMonitorService`
+- **`src/app/core/storage/error-database.service.ts`** (lignes 1-310)
+  - Rôle : Persistance locale IndexedDB (`ExplorerErrorMonitorDB`, store `error_logs`, rétention max 10 000 erreurs). Synchronise l'ouverture avec `dbReady` et émet les erreurs DB sur `databaseError$` (lignes 20-31).
+- **`src/app/core/api/http-error-api.service.ts`** (lignes 1-71) & **`src/app/core/api/error-api.token.ts`** (lignes 1-16)
+  - Rôle : Implémente `ERROR_API` via `HttpBackend` (contourne `ErrorInterceptor`) pour synchroniser les erreurs avec `/api/errors` avec fallback silencieux si hors ligne.
+- **`src/app/core/services/error-store.service.ts`** (lignes 1-433)
+  - Rôle : Gestion d'état RxJS (`errors$`, `filteredErrors$`, `statistics$`), fusion IndexedDB + API distante, filtrage multi-critères (incluant `startDate`/`endDate`), et jeu de données de démonstration multi-jours.
+- **`server/server.js`** (lignes 1-245)
+  - Rôle : Backend Node.js léger sans dépendance externe (stockage JSON dans `server/data/errors.json`, authentification `/api/auth/login`, CRUD `/api/errors`, simulation `/api/test/server-error` et `/api/test/sql-error`).
 
-- **`src/app/core/services/error-monitor.service.ts`** (lignes 1-216)
-  - Rôle : Service centralisé de collecte des erreurs
-  - Méthodes principales :
-    - `reportAngularError()` : Erreurs Angular
-    - `reportJavaScriptError()` : Erreurs JavaScript globales
-    - `reportHttpError()` : Erreurs HTTP
-    - `reportIndexedDBError()` : Erreurs de base de données
-    - `reportBusinessError()` : Erreurs métier manuelles
-  - Normalise et enrichit les erreurs avant transmission
+#### Authentification et routage
 
-#### Stockage des erreurs
-
-- **`src/app/core/storage/error-database.service.ts`** (lignes 1-281)
-  - Rôle : Service IndexedDB pour la persistance locale des erreurs
-  - Stocke jusqu'à 10 000 erreurs avec politique de rétention
-  - Méthodes : `addError()`, `getErrors()`, `updateError()`, `deleteError()`
-
-- **`src/app/core/services/error-store.service.ts`** (lignes 1-240)
-  - Rôle : Gestion d'état avec RxJS BehaviorSubjects
-  - Fournit des observables pour les erreurs filtrées et les statistiques
-  - Gère les filtres et le calcul de statistiques en temps réel
-
-#### Configuration de l'application
-
-- **`src/app/app.module.ts`** (lignes 1-38)
-  - Rôle : Module racine de l'application
-  - Fournit le `GlobalErrorHandler` (lignes 31-34)
-  - Configure le `ErrorInterceptor` (lignes 35-38)
-  - Importe `SharedModule` pour les composants partagés
+- **`src/app/core/auth/auth.service.ts`** (lignes 1-115) & **`src/app/core/auth/auth.guard.ts`** (lignes 1-20)
+  - Rôle : Authentification administrateur et protection des routes (`/dashboard`, `/errors`, `/errors/:id`, `/simulator`).
+- **`src/app/app.module.ts`** (lignes 1-34) & **`src/app/app-routing.module.ts`** (lignes 1-42)
+  - Rôle : Enregistre `GlobalErrorHandler` (ligne 21), `ErrorInterceptor` (lignes 22-26) et `ERROR_API` (ligne 27) ; déclare les routes protégées par `AuthGuard`.
 
 #### Interface d'administration
 
-- **`src/app/features/dashboard/dashboard.component.ts`** (lignes 1-106)
-  - Rôle : Tableau de bord avec statistiques et erreurs récentes
-  - Affiche : total des erreurs, distribution par niveau, erreurs des dernières 24h/7j
+- **`src/app/features/login/login.component.ts`** (lignes 1-58) : Connexion admin avec identifiants démo.
+- **`src/app/features/dashboard/dashboard.component.ts`** (lignes 1-136) : Statistiques globales (total, non résolues, 24h, 7 jours), répartition par niveau et 10 dernières erreurs.
+- **`src/app/features/error-list/error-list.component.ts`** (lignes 1-75) : Journal filtrable (texte, période/dates, niveau, statut, source, composant) avec changement de statut et suppression.
+- **`src/app/features/error-details/error-details.component.ts`** (lignes 1-73) : Fiche complète de diagnostic (date/heure, stack trace, contexte JSON, statut).
+- **`src/app/features/simulator/simulator.component.ts`** (lignes 1-127) : Outil de déclenchement d'erreurs multi-niveaux.
 
-- **`src/app/features/error-list/error-list.component.ts`** (lignes 1-72)
-  - Rôle : Liste filtrable de toutes les erreurs
-  - Permet de filtrer par niveau, source, statut, composant, plage de dates
+## Documentation supplémentaire
 
-## Consultation des erreurs
-
-### Dashboard
-- Statistiques globales (total, par niveau, par statut)
-- Distribution des erreurs par niveau
-- Erreurs des dernières 24h et 7 jours
-- Tableau des erreurs récentes
-
-### Liste des erreurs
-- Tableau complet avec toutes les erreurs
-- Filtres avancés :
-  - Recherche textuelle
-  - Niveau de sévérité
-  - Source de l'erreur
-  - Statut
-  - Composant
-  - Plage de dates
-- Tri par date (plus récent en premier)
-
-## Technologies
-
-- **Angular 14** avec TypeScript strict mode
-- **RxJS** pour la programmation réactive
-- **IndexedDB** pour la persistance locale
-- **SCSS** pour le style
-- **ChangeDetectionStrategy.OnPush** pour la performance
-
-## Structure du projet
-
-```
-explorer-error-monitor/
-├── src/
-│   ├── app/
-│   │   ├── core/                  # Logique métier principale
-│   │   │   ├── models/           # Modèles de données (ErrorLog, ErrorLevel, ErrorFilter)
-│   │   │   ├── services/         # Services métier (ErrorMonitor, ErrorStore, ErrorDatabase)
-│   │   │   ├── handlers/         # Handler d'erreurs global
-│   │   │   ├── interceptors/     # Interceptor d'erreurs HTTP
-│   │   │   └── storage/          # Service IndexedDB
-│   │   ├── features/             # Modules de fonctionnalités (lazy-loaded)
-│   │   │   ├── dashboard/       # Tableau de bord statistiques
-│   │   │   └── error-list/      # Liste des erreurs avec filtres
-│   │   └── shared/               # Composants partagés
-│   │       └── components/      # Composants UI réutilisables
-│   └── styles/                   # Styles globaux
-├── docs/                         # Documentation
-│   ├── ARCHITECTURE.md          # Documentation architecture
-│   └── INTEGRATION-EXPLORER-ASSISTANT.md  # Guide d'intégration
-└── README.md                     # Ce fichier
-```
-
-## Utilisation
-
-### Capture automatique des erreurs
-
-Le système capture automatiquement :
-
-- **Erreurs Angular** : Exceptions non gérées dans les composants et services
-- **Erreurs JavaScript** : Erreurs globales via `window.onerror`
-- **Rejets de Promesses** : Promesses non gérées
-- **Erreurs HTTP** : Réponses HTTP 4xx et 5xx, erreurs réseau, timeouts
-- **Erreurs IndexedDB** : Échecs des opérations de base de données
-
-### Signalement manuel d'erreurs
-
-Signaler des erreurs métier ou des événements personnalisés :
-
-```typescript
-import { ErrorMonitorService } from './core/services/error-monitor.service';
-
-constructor(private errorMonitor: ErrorMonitorService) {}
-
-// Signaler une erreur métier
-this.errorMonitor.reportBusinessError(
-  'ROBOTS',
-  'Communication with QrX16 interrupted',
-  'WARNING',
-  { robotId: 'QrX16-001' }
-);
-```
-
-### Consultation des erreurs
-
-1. **Dashboard** : Voir les statistiques et les erreurs récentes
-2. **Error Log** : Parcourir toutes les erreurs avec filtres avancés
-3. **Error Details** : Voir les informations détaillées (à venir)
-
-## Personnalisation
-
-### Ajuster les limites de stockage
-
-Modifier `MAX_ERROR_COUNT` dans `src/app/core/storage/error-database.service.ts` :
-
-```typescript
-const MAX_ERROR_COUNT = 10000; // Par défaut : 10 000 erreurs
-```
-
-### Personnaliser la détection d'erreurs HTTP
-
-Configurer l'intercepteur pour ignorer certaines URLs ou codes de statut :
-
-```typescript
-constructor(private errorInterceptor: ErrorInterceptor) {
-  this.errorInterceptor.setIgnoredUrls(['/api/health']);
-  this.errorInterceptor.setIgnoredStatuses([404]);
-}
-```
-
-## Documentation
-
-- **[ARCHITECTURE.md](docs/ARCHITECTURE.md)** : Documentation détaillée de l'architecture
-- **[INTEGRATION-EXPLORER-ASSISTANT.md](docs/INTEGRATION-EXPLORER-ASSISTANT.md)** : Guide d'intégration dans Explorer Assistant
-
-## Niveaux d'erreur
-
-- **INFO** : Messages informatifs, événements non critiques
-- **WARNING** : Situations potentiellement problématiques qui n'empêchent pas l'opération
-- **ERROR** : Conditions d'erreur qui empêchent le fonctionnement normal
-- **CRITICAL** : Erreurs critiques nécessitant une attention immédiate
-
-## Sources d'erreur
-
-- **ANGULAR** : Erreurs du framework Angular et des composants
-- **JAVASCRIPT** : Erreurs JavaScript globales
-- **HTTP** : Erreurs de requête/réponse HTTP
-- **INDEXEDDB** : Erreurs d'opérations de base de données
-- **BUSINESS** : Erreurs métier spécifiques à l'application
-- **NETWORK** : Problèmes de connectivité réseau
-
-## Statut des erreurs
-
-- **NEW** : Récemment détectée, pas encore investiguée
-- **INVESTIGATING** : En cours d'investigation
-- **RESOLVED** : Problème résolu
-
-## Support navigateur
-
-- Chrome/Edge (recommandé)
-- Firefox
-- Safari
-- Nécessite le support d'IndexedDB
-
-## Sécurité
-
-- Toutes les données stockées localement dans IndexedDB
-- Aucune donnée envoyée à des serveurs externes
-- Aucune information sensible journalisée par défaut
-- Les stack traces peuvent contenir des chemins de fichiers (acceptable pour les applications côté client)
-
-## Performance
-
-- ChangeDetectionStrategy.OnPush pour tous les composants
-- Modules de fonctionnalités chargés à la demande (lazy loading)
-- IndexedDB pour un stockage local efficace
-- Nettoyage automatique des anciennes erreurs (max 10 000)
-
-## Dépannage
-
-### Les erreurs n'apparaissent pas
-
-1. Vérifier la console du navigateur pour les erreurs IndexedDB
-2. Vérifier que ErrorMonitorModule est importé dans AppModule
-3. Vérifier que GlobalErrorHandler est correctement fourni
-
-### Problèmes de performance
-
-1. Réduire MAX_ERROR_COUNT
-2. Désactiver la capture automatique pour les erreurs non critiques
-
-### Problèmes de style
-
-Le moniteur d'erreurs utilise un thème sombre avec des accents terracotta/ocre. Si vous l'intégrez dans une autre application, consultez le guide d'intégration pour l'adaptation du style.
-
-## Lien de démonstration
-
-**Application en ligne :** http://localhost:4201/
-
-*Note : Pour une démo publique, déployez l'application sur Vercel (gratuit). Consultez le guide [DEPLOIEMENT-VERCEL.md](docs/DEPLOIEMENT-VERCEL.md).*
-
-## Intégration avec le projet principal
-
-Pour intégrer ce système dans le projet Explorer Assistant, consultez le guide détaillé dans **[INTEGRATION-EXPLORER-ASSISTANT.md](docs/INTEGRATION-EXPLORER-ASSISTANT.md)**.
-
-## Licence
-
-[Spécifiez votre licence ici]
-
-## Historique des versions
-
-- **1.0.0** (2024-12-03) : Version initiale
-  - Système de capture d'erreurs
-  - Persistance IndexedDB
-  - Tableau de bord avec statistiques
-  - Liste des erreurs avec filtres
-  - Composants UI partagés
+- **[docs/DEFI-ERREURS.md](docs/DEFI-ERREURS.md)** : Synthèse de conformité et mode de restitution du défi
+- **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** : Architecture technique détaillée
+- **[docs/DEPLOIEMENT-VERCEL.md](docs/DEPLOIEMENT-VERCEL.md)** : Guide de déploiement sur Vercel
+- **[docs/INTEGRATION-EXPLORER-ASSISTANT.md](docs/INTEGRATION-EXPLORER-ASSISTANT.md)** : Guide d'intégration dans Explorer Assistant

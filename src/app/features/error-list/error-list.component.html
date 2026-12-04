@@ -1,6 +1,6 @@
 <div class="error-list">
   <div class="error-list__header">
-    <h1 class="error-list__title">Error Log</h1>
+    <h1 class="error-list__title">Journal des erreurs</h1>
   </div>
 
   <eem-filter-bar
@@ -11,21 +11,23 @@
   ></eem-filter-bar>
 
   <div class="error-list__content" *ngIf="loading$ | async; else loaded">
-    <div class="loading-state">Loading errors...</div>
+    <div class="loading-state">Chargement des erreurs...</div>
   </div>
 
   <ng-template #loaded>
-    <div class="error-list__content">
+    <div class="error-list__content" *ngIf="filteredErrors$ | async as errors">
       <eem-error-table
-        *ngIf="filteredErrors$ | async as errors"
+        *ngIf="errors.length > 0"
         [errors]="errors"
         (rowClick)="onRowClick($event)"
+        (statusChange)="onStatusChange($event)"
+        (deleteClick)="deleteError($event)"
       ></eem-error-table>
 
       <eem-empty-state
-        *ngIf="(filteredErrors$ | async)?.length === 0"
-        title="No errors found"
-        message="Try adjusting your filters or check back later."
+        *ngIf="errors.length === 0"
+        title="Aucune erreur trouvée"
+        message="Essayez d'ajuster vos filtres ou déclenchez une erreur depuis le simulateur."
       ></eem-empty-state>
     </div>
   </ng-template>

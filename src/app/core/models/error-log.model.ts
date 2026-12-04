@@ -2,7 +2,28 @@ import { ErrorLevel } from './error-level.model';
 
 export type ErrorStatus = 'NEW' | 'INVESTIGATING' | 'RESOLVED';
 
-export type ErrorSource = 'ANGULAR' | 'JAVASCRIPT' | 'HTTP' | 'INDEXEDDB' | 'BUSINESS' | 'NETWORK';
+export type ErrorSource =
+  | 'ANGULAR'
+  | 'JAVASCRIPT'
+  | 'HTTP'
+  | 'INDEXEDDB'
+  | 'SQL'
+  | 'SERVER'
+  | 'BUSINESS'
+  | 'NETWORK';
+
+export const ERROR_SOURCES: ErrorSource[] = [
+  'ANGULAR',
+  'JAVASCRIPT',
+  'HTTP',
+  'NETWORK',
+  'INDEXEDDB',
+  'SQL',
+  'SERVER',
+  'BUSINESS'
+];
+
+export const ERROR_STATUSES: ErrorStatus[] = ['NEW', 'INVESTIGATING', 'RESOLVED'];
 
 export interface ErrorLog {
   id: string;
@@ -32,6 +53,8 @@ export interface CreateErrorLogDto {
   component: string;
   source: ErrorSource;
   message: string;
+  timestamp?: string;
+  status?: ErrorStatus;
   stackTrace?: string;
   fileName?: string;
   lineNumber?: number;
@@ -48,8 +71,8 @@ export interface CreateErrorLogDto {
 export function createErrorLog(dto: CreateErrorLogDto): ErrorLog {
   return {
     id: generateErrorId(),
-    timestamp: new Date().toISOString(),
-    status: 'NEW',
+    timestamp: dto.timestamp || new Date().toISOString(),
+    status: dto.status || 'NEW',
     ...dto
   };
 }

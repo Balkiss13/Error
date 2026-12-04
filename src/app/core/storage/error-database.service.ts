@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { Observable, from, throwError, of } from 'rxjs';
-import { map, catchError, switchMap } from 'rxjs/operators';
+import { Observable, Subject, from, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { ErrorLog } from '../models/error-log.model';
 
 const DB_NAME = 'ExplorerErrorMonitorDB';
@@ -8,40 +8,56 @@ const DB_VERSION = 1;
 const STORE_NAME = 'error_logs';
 const MAX_ERROR_COUNT = 10000;
 
+export interface DatabaseErrorEvent {
+  operation: string;
+  error: unknown;
+}
+
 @Injectable({
   providedIn: 'root'
 })
 export class ErrorDatabaseService {
   private db: IDBDatabase | null = null;
+  private dbReady: Promise<IDBDatabase | null>;
+  private databaseErrorSubject = new Subject<DatabaseErrorEvent>();
+
+  public readonly databaseError$: Observable<DatabaseErrorEvent> =
+    this.databaseErrorSubject.asObservable();
 
   constructor() {
-    this.initDatabase().subscribe({
-      error: (err) => console.error('Failed to initialize ErrorDatabase:', err)
+    this.dbReady = this.openDatabase().catch((error) => {
+      console.error('IndexedDB initialization failed:', error);
+      this.emitDatabaseError('openDatabase', error);
+      return null;
     });
   }
 
-  private initDatabase(): Observable<IDBDatabase> {
-    return from(this.openDatabase()).pipe(
-      catchError((error) => {
-        console.error('IndexedDB initialization failed:', error);
-        return throwError(() => new Error('IndexedDB not available'));
-      })
-    );
+  private emitDatabaseError(operation: string, error: unknown): void {
+    this.databaseErrorSubject.next({ operation, error });
   }
 
   private openDatabase(): Promise<IDBDatabase> {
+    if (typeof indexedDB === 'undefined') {
+      return Promise.reject(new Error('IndexedDB is not supported in this environment'));
+    }
+
     return new Promise((resolve, reject) => {
       const request = indexedDB.open(DB_NAME, DB_VERSION);
 
-      request.onerror = () => reject(request.error);
+      request.onerror = () => reject(request.error || new Error('IndexedDB open error'));
+      request.onblocked = () => reject(new Error('IndexedDB open blocked'));
       request.onsuccess = () => {
         this.db = request.result;
+        this.db.onversionchange = () => {
+          this.db?.close();
+          this.db = null;
+        };
         resolve(request.result);
       };
 
       request.onupgradeneeded = (event) => {
         const db = (event.target as IDBOpenDBRequest).result;
-        
+
         if (!db.objectStoreNames.contains(STORE_NAME)) {
           const store = db.createObjectStore(STORE_NAME, { keyPath: 'id' });
           store.createIndex('timestamp', 'timestamp', { unique: false });
@@ -53,62 +69,56 @@ export class ErrorDatabaseService {
     });
   }
 
-  private getStore(mode: IDBTransactionMode = 'readonly'): IDBObjectStore | null {
-    if (!this.db) return null;
-    
-    const transaction = this.db.transaction([STORE_NAME], mode);
+  private async ensureDb(): Promise<IDBDatabase | null> {
+    if (this.db) {
+      return this.db;
+    }
+    return this.dbReady;
+  }
+
+  private getStore(db: IDBDatabase, mode: IDBTransactionMode = 'readonly'): IDBObjectStore {
+    const transaction = db.transaction([STORE_NAME], mode);
     return transaction.objectStore(STORE_NAME);
   }
 
   addError(errorLog: ErrorLog): Observable<ErrorLog> {
-    if (!this.db) {
-      return from(Promise.resolve(errorLog)).pipe(
-        catchError(() => of(errorLog))
-      );
-    }
-
     return from(this.performAdd(errorLog)).pipe(
       catchError((error) => {
         console.error('Failed to add error to IndexedDB:', error);
+        this.emitDatabaseError('addError', error);
         return of(errorLog);
       })
     );
   }
 
-  private performAdd(errorLog: ErrorLog): Promise<ErrorLog> {
+  private async performAdd(errorLog: ErrorLog): Promise<ErrorLog> {
+    const db = await this.ensureDb();
+    if (!db) {
+      throw new Error('IndexedDB store not available');
+    }
+
+    await this.checkAndEnforceMaxCount(db);
+
     return new Promise((resolve, reject) => {
       try {
-        const store = this.getStore('readwrite');
-        if (!store) {
-          reject(new Error('Store not available'));
-          return;
-        }
-
-        // Check if we need to enforce max count
-        this.checkAndEnforceMaxCount().then(() => {
-          const request = store.add(errorLog);
-          request.onsuccess = () => resolve(errorLog);
-          request.onerror = () => reject(request.error);
-        });
+        const store = this.getStore(db, 'readwrite');
+        const request = store.put(errorLog);
+        request.onsuccess = () => resolve(errorLog);
+        request.onerror = () => reject(request.error || new Error('IndexedDB add failed'));
       } catch (error) {
         reject(error);
       }
     });
   }
 
-  private checkAndEnforceMaxCount(): Promise<void> {
-    return new Promise((resolve, reject) => {
+  private checkAndEnforceMaxCount(db: IDBDatabase): Promise<void> {
+    return new Promise((resolve) => {
       try {
-        const store = this.getStore('readonly');
-        if (!store) {
-          resolve();
-          return;
-        }
-
+        const store = this.getStore(db, 'readonly');
         const countRequest = store.count();
         countRequest.onsuccess = () => {
-          if (countRequest.result > MAX_ERROR_COUNT) {
-            this.deleteOldestErrors(countRequest.result - MAX_ERROR_COUNT + 100)
+          if (countRequest.result >= MAX_ERROR_COUNT) {
+            this.deleteOldestErrors(db, countRequest.result - MAX_ERROR_COUNT + 100)
               .then(() => resolve())
               .catch(() => resolve());
           } else {
@@ -116,27 +126,22 @@ export class ErrorDatabaseService {
           }
         };
         countRequest.onerror = () => resolve();
-      } catch (error) {
+      } catch {
         resolve();
       }
     });
   }
 
-  private deleteOldestErrors(countToDelete: number): Promise<void> {
+  private deleteOldestErrors(db: IDBDatabase, countToDelete: number): Promise<void> {
     return new Promise((resolve, reject) => {
       try {
-        const store = this.getStore('readwrite');
-        if (!store) {
-          resolve();
-          return;
-        }
-
+        const store = this.getStore(db, 'readwrite');
         const index = store.index('timestamp');
         const request = index.openCursor(null, 'next');
         let deleted = 0;
 
         request.onsuccess = (event) => {
-          const cursor = (event.target as IDBRequest).result;
+          const cursor = (event.target as IDBRequest<IDBCursorWithValue | null>).result;
           if (cursor && deleted < countToDelete) {
             cursor.delete();
             deleted++;
@@ -153,30 +158,31 @@ export class ErrorDatabaseService {
   }
 
   getErrors(): Observable<ErrorLog[]> {
-    if (!this.db) {
-      return of([]);
-    }
-
     return from(this.performGetAll()).pipe(
       catchError((error) => {
         console.error('Failed to get errors from IndexedDB:', error);
+        this.emitDatabaseError('getErrors', error);
         return of([]);
       })
     );
   }
 
-  private performGetAll(): Promise<ErrorLog[]> {
+  private async performGetAll(): Promise<ErrorLog[]> {
+    const db = await this.ensureDb();
+    if (!db) {
+      return [];
+    }
+
     return new Promise((resolve, reject) => {
       try {
-        const store = this.getStore();
-        if (!store) {
-          resolve([]);
-          return;
-        }
-
+        const store = this.getStore(db, 'readonly');
         const request = store.getAll();
-        request.onsuccess = () => resolve(request.result || []);
-        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const results: ErrorLog[] = request.result || [];
+          results.sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+          resolve(results);
+        };
+        request.onerror = () => reject(request.error || new Error('IndexedDB getAll failed'));
       } catch (error) {
         reject(error);
       }
@@ -184,24 +190,23 @@ export class ErrorDatabaseService {
   }
 
   getErrorById(id: string): Observable<ErrorLog | null> {
-    if (!this.db) {
-      return of(null);
-    }
-
     return from(this.performGetById(id)).pipe(
-      catchError(() => of(null))
+      catchError((error) => {
+        this.emitDatabaseError('getErrorById', error);
+        return of(null);
+      })
     );
   }
 
-  private performGetById(id: string): Promise<ErrorLog | null> {
+  private async performGetById(id: string): Promise<ErrorLog | null> {
+    const db = await this.ensureDb();
+    if (!db) {
+      return null;
+    }
+
     return new Promise((resolve, reject) => {
       try {
-        const store = this.getStore();
-        if (!store) {
-          resolve(null);
-          return;
-        }
-
+        const store = this.getStore(db, 'readonly');
         const request = store.get(id);
         request.onsuccess = () => resolve(request.result || null);
         request.onerror = () => reject(request.error);
@@ -212,27 +217,24 @@ export class ErrorDatabaseService {
   }
 
   updateError(errorLog: ErrorLog): Observable<ErrorLog> {
-    if (!this.db) {
-      return of(errorLog);
-    }
-
     return from(this.performUpdate(errorLog)).pipe(
       catchError((error) => {
         console.error('Failed to update error in IndexedDB:', error);
+        this.emitDatabaseError('updateError', error);
         return of(errorLog);
       })
     );
   }
 
-  private performUpdate(errorLog: ErrorLog): Promise<ErrorLog> {
+  private async performUpdate(errorLog: ErrorLog): Promise<ErrorLog> {
+    const db = await this.ensureDb();
+    if (!db) {
+      throw new Error('IndexedDB store not available');
+    }
+
     return new Promise((resolve, reject) => {
       try {
-        const store = this.getStore('readwrite');
-        if (!store) {
-          reject(new Error('Store not available'));
-          return;
-        }
-
+        const store = this.getStore(db, 'readwrite');
         const request = store.put(errorLog);
         request.onsuccess = () => resolve(errorLog);
         request.onerror = () => reject(request.error);
@@ -243,27 +245,24 @@ export class ErrorDatabaseService {
   }
 
   deleteError(id: string): Observable<void> {
-    if (!this.db) {
-      return of(void 0);
-    }
-
     return from(this.performDelete(id)).pipe(
       catchError((error) => {
         console.error('Failed to delete error from IndexedDB:', error);
+        this.emitDatabaseError('deleteError', error);
         return of(void 0);
       })
     );
   }
 
-  private performDelete(id: string): Promise<void> {
+  private async performDelete(id: string): Promise<void> {
+    const db = await this.ensureDb();
+    if (!db) {
+      return;
+    }
+
     return new Promise((resolve, reject) => {
       try {
-        const store = this.getStore('readwrite');
-        if (!store) {
-          resolve();
-          return;
-        }
-
+        const store = this.getStore(db, 'readwrite');
         const request = store.delete(id);
         request.onsuccess = () => resolve();
         request.onerror = () => reject(request.error);
@@ -274,27 +273,24 @@ export class ErrorDatabaseService {
   }
 
   clearAllErrors(): Observable<void> {
-    if (!this.db) {
-      return of(void 0);
-    }
-
     return from(this.performClearAll()).pipe(
       catchError((error) => {
         console.error('Failed to clear errors from IndexedDB:', error);
+        this.emitDatabaseError('clearAllErrors', error);
         return of(void 0);
       })
     );
   }
 
-  private performClearAll(): Promise<void> {
+  private async performClearAll(): Promise<void> {
+    const db = await this.ensureDb();
+    if (!db) {
+      return;
+    }
+
     return new Promise((resolve, reject) => {
       try {
-        const store = this.getStore('readwrite');
-        if (!store) {
-          resolve();
-          return;
-        }
-
+        const store = this.getStore(db, 'readwrite');
         const request = store.clear();
         request.onsuccess = () => resolve();
         request.onerror = () => reject(request.error);
@@ -302,6 +298,10 @@ export class ErrorDatabaseService {
         reject(error);
       }
     });
+  }
+
+  reportSimulatedFailure(operation: string, reason: string): void {
+    this.emitDatabaseError(operation, new Error(reason));
   }
 
   isAvailable(): boolean {

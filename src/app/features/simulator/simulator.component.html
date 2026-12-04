@@ -1,0 +1,85 @@
+<div class="simulator">
+  <div class="simulator__header">
+    <div>
+      <h1 class="simulator__title">Simulateur d'erreurs multi-niveaux</h1>
+      <p class="simulator__subtitle">
+        Déclenchez des anomalies réelles ou simulées à chaque couche de l'architecture pour vérifier la capture et la consultation.
+      </p>
+    </div>
+    <button type="button" class="btn-log" (click)="goToErrorLog()">
+      Consulter le journal ({{ (errorsCount$ | async)?.length || 0 }}) →
+    </button>
+  </div>
+
+  <div class="feedback-banner" *ngIf="lastTriggered">
+    {{ lastTriggered }}
+  </div>
+
+  <div class="sim-grid">
+    <div class="sim-card">
+      <span class="sim-tag">EXÉCUTION CODE</span>
+      <h3>Erreur Angular</h3>
+      <p>Lève une exception non gérée dans un composant, capturée par GlobalErrorHandler.</p>
+      <button type="button" class="btn-trigger" (click)="triggerAngularError()">Déclencher</button>
+    </div>
+
+    <div class="sim-card">
+      <span class="sim-tag">RUNTIME JS</span>
+      <h3>Erreur JavaScript globale</h3>
+      <p>Lève une exception asynchrone capturée par window.onerror.</p>
+      <button type="button" class="btn-trigger" (click)="triggerJavaScriptError()">Déclencher</button>
+    </div>
+
+    <div class="sim-card">
+      <span class="sim-tag">PROMESSE</span>
+      <h3>Rejet de promesse</h3>
+      <p>Provoque un Promise.reject() non géré capturé par window.onunhandledrejection.</p>
+      <button type="button" class="btn-trigger" (click)="triggerPromiseRejection()">Déclencher</button>
+    </div>
+
+    <div class="sim-card">
+      <span class="sim-tag">API / SERVEUR WEB</span>
+      <h3>Erreur HTTP 500 Serveur</h3>
+      <p>Appelle une route serveur en échec interceptée par ErrorInterceptor.</p>
+      <button type="button" class="btn-trigger" (click)="triggerHttpServerError()">Déclencher</button>
+    </div>
+
+    <div class="sim-card">
+      <span class="sim-tag">BASE DE DONNÉES SQL</span>
+      <h3>Requête SQL en erreur</h3>
+      <p>Simule une requête SQL invalide (SQLSTATE 42P01) renvoyée par le backend.</p>
+      <button type="button" class="btn-trigger" (click)="triggerSqlError()">Déclencher</button>
+    </div>
+
+    <div class="sim-card">
+      <span class="sim-tag">RÉSEAU</span>
+      <h3>Erreur Réseau (status 0)</h3>
+      <p>Tente une requête vers un hôte injoignable interceptée en tant qu'erreur réseau.</p>
+      <button type="button" class="btn-trigger" (click)="triggerNetworkError()">Déclencher</button>
+    </div>
+
+    <div class="sim-card">
+      <span class="sim-tag">BASE LOCALE</span>
+      <h3>Échec IndexedDB</h3>
+      <p>Émet un échec de transaction IndexedDB remonté vers ErrorMonitorService.</p>
+      <button type="button" class="btn-trigger" (click)="triggerIndexedDbError()">Déclencher</button>
+    </div>
+
+    <div class="sim-card">
+      <span class="sim-tag">MÉTIER</span>
+      <h3>Alertes Métier (INFO / WARNING)</h3>
+      <p>Enregistre des événements métier manuels à différents niveaux de sévérité.</p>
+      <div class="btn-pair">
+        <button type="button" class="btn-trigger secondary" (click)="triggerBusinessInfo()">INFO</button>
+        <button type="button" class="btn-trigger" (click)="triggerBusinessWarning()">WARNING</button>
+      </div>
+    </div>
+
+    <div class="sim-card sim-card--accent">
+      <span class="sim-tag">HISTORIQUE</span>
+      <h3>Jeu de données multi-jours</h3>
+      <p>Injecte des erreurs réparties sur les 7 derniers jours pour tester les filtres temporels.</p>
+      <button type="button" class="btn-trigger" (click)="loadDemoDataset()">Charger les exemples</button>
+    </div>
+  </div>
+</div>

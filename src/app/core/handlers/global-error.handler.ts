@@ -9,8 +9,28 @@ export class GlobalErrorHandler implements ErrorHandler {
 
   handleError(error: unknown): void {
     console.error('Global error caught:', error);
-    
-    this.errorMonitor.reportAngularError(error, 'Angular');
+    const component = this.extractComponentName(error) || 'Angular';
+    this.errorMonitor.reportAngularError(error, component);
+  }
+
+  private extractComponentName(error: unknown): string | null {
+    if (error && typeof error === 'object') {
+      const errObj = error as Record<string, unknown>;
+      const context = errObj['ngDebugContext'] as Record<string, unknown> | undefined;
+      if (context && context['component'] && typeof context['component'] === 'object') {
+        const comp = context['component'] as { constructor?: { name?: string } };
+        if (comp.constructor?.name) {
+          return comp.constructor.name;
+        }
+      }
+      if (errObj['stack'] && typeof errObj['stack'] === 'string') {
+        const match = errObj['stack'].match(/at\s+([A-Z][A-Za-z0-9_]+Component)\./);
+        if (match && match[1]) {
+          return match[1];
+        }
+      }
+    }
+    return null;
   }
 
   private setupJavaScriptErrorHandlers(): void {

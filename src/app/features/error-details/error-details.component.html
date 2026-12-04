@@ -1,0 +1,91 @@
+<div class="error-details">
+  <div class="error-details__top">
+    <button type="button" class="btn-back" (click)="goBack()">← Retour au journal</button>
+  </div>
+
+  <ng-container *ngIf="error$ | async as error; else notFound">
+    <div class="detail-card">
+      <div class="detail-card__header">
+        <div class="header-badges">
+          <eem-severity-badge [level]="error.level" size="large"></eem-severity-badge>
+          <span class="source-pill">{{ error.source }}</span>
+          <span class="component-pill">{{ error.component }}</span>
+        </div>
+
+        <div class="header-actions">
+          <div class="status-group">
+            <button
+              *ngFor="let st of statuses"
+              type="button"
+              class="status-btn"
+              [class.active]="error.status === st"
+              (click)="updateStatus(error, st)"
+            >
+              {{ st }}
+            </button>
+          </div>
+          <button type="button" class="btn-delete" (click)="deleteError(error)">
+            Supprimer
+          </button>
+        </div>
+      </div>
+
+      <h1 class="detail-title">{{ error.message }}</h1>
+
+      <div class="meta-grid">
+        <div class="meta-item">
+          <span class="meta-label">Date et heure</span>
+          <span class="meta-value">{{ formatDateTime(error.timestamp) }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Timestamp ISO 8601</span>
+          <span class="meta-value code">{{ error.timestamp }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Identifiant</span>
+          <span class="meta-value code">{{ error.id }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Composant concerné</span>
+          <span class="meta-value">{{ error.component }}</span>
+        </div>
+        <div class="meta-item" *ngIf="error.url">
+          <span class="meta-label">URL</span>
+          <span class="meta-value code">{{ error.url }}</span>
+        </div>
+        <div class="meta-item" *ngIf="error.httpMethod || error.httpStatus !== undefined">
+          <span class="meta-label">Requête HTTP</span>
+          <span class="meta-value">{{ error.httpMethod || 'N/A' }} ({{ error.httpStatus }})</span>
+        </div>
+        <div class="meta-item" *ngIf="error.fileName">
+          <span class="meta-label">Fichier / Ligne</span>
+          <span class="meta-value code">
+            {{ error.fileName }}{{ error.lineNumber ? ':' + error.lineNumber : '' }}{{ error.columnNumber ? ':' + error.columnNumber : '' }}
+          </span>
+        </div>
+        <div class="meta-item" *ngIf="error.operation">
+          <span class="meta-label">Opération</span>
+          <span class="meta-value code">{{ error.operation }}</span>
+        </div>
+      </div>
+
+      <div class="detail-section" *ngIf="error.stackTrace">
+        <h2 class="section-title">Stack trace</h2>
+        <pre class="code-block">{{ error.stackTrace }}</pre>
+      </div>
+
+      <div class="detail-section" *ngIf="error.additionalContext">
+        <h2 class="section-title">Contexte de diagnostic</h2>
+        <pre class="code-block">{{ formatContext(error.additionalContext) }}</pre>
+      </div>
+    </div>
+  </ng-container>
+
+  <ng-template #notFound>
+    <eem-empty-state
+      *ngIf="!(loading$ | async)"
+      title="Erreur introuvable"
+      message="Cette entrée n'existe plus ou a été supprimée."
+    ></eem-empty-state>
+  </ng-template>
+</div>

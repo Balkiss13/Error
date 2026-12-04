@@ -1,7 +1,7 @@
 import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { ErrorFilter } from '../../../core/models/error-filter.model';
-import { ErrorLevel } from '../../../core/models/error-level.model';
-import { ErrorSource, ErrorStatus } from '../../../core/models/error-log.model';
+import { ErrorLevel, ERROR_LEVELS } from '../../../core/models/error-level.model';
+import { ErrorSource, ErrorStatus, ERROR_SOURCES, ERROR_STATUSES } from '../../../core/models/error-log.model';
 
 @Component({
   selector: 'eem-filter-bar',
@@ -15,12 +15,41 @@ export class FilterBarComponent {
   @Output() filterChange = new EventEmitter<ErrorFilter>();
   @Output() clearFilters = new EventEmitter<void>();
 
-  readonly errorLevels: ErrorLevel[] = ['INFO', 'WARNING', 'ERROR', 'CRITICAL'];
-  readonly errorSources: ErrorSource[] = ['ANGULAR', 'JAVASCRIPT', 'HTTP', 'INDEXEDDB', 'BUSINESS', 'NETWORK'];
-  readonly errorStatuses: ErrorStatus[] = ['NEW', 'INVESTIGATING', 'RESOLVED'];
+  readonly errorLevels: ErrorLevel[] = ERROR_LEVELS;
+  readonly errorSources: ErrorSource[] = ERROR_SOURCES;
+  readonly errorStatuses: ErrorStatus[] = ERROR_STATUSES;
+
+  activePeriod: 'all' | '24h' | '7d' | '30d' | 'custom' = 'all';
 
   onSearchChange(value: string): void {
     this.filterChange.emit({ ...this.filter, searchQuery: value });
+  }
+
+  onStartDateChange(value: string): void {
+    this.activePeriod = value || this.filter.endDate ? 'custom' : 'all';
+    this.filterChange.emit({ ...this.filter, startDate: value || undefined });
+  }
+
+  onEndDateChange(value: string): void {
+    this.activePeriod = this.filter.startDate || value ? 'custom' : 'all';
+    this.filterChange.emit({ ...this.filter, endDate: value || undefined });
+  }
+
+  selectPeriod(preset: 'all' | '24h' | '7d' | '30d'): void {
+    this.activePeriod = preset;
+    if (preset === 'all') {
+      this.filterChange.emit({ ...this.filter, startDate: undefined, endDate: undefined });
+      return;
+    }
+
+    const now = new Date();
+    const hours = preset === '24h' ? 24 : preset === '7d' ? 24 * 7 : 24 * 30;
+    const start = new Date(now.getTime() - hours * 3600 * 1000);
+    this.filterChange.emit({
+      ...this.filter,
+      startDate: start.toISOString(),
+      endDate: undefined
+    });
   }
 
   toggleLevel(level: ErrorLevel): void {
@@ -56,7 +85,15 @@ export class FilterBarComponent {
   }
 
   onClear(): void {
+    this.activePeriod = 'all';
     this.clearFilters.emit();
+  }
+
+  getDateInputValue(isoOrDate?: string): string {
+    if (!isoOrDate) {
+      return '';
+    }
+    return isoOrDate.slice(0, 10);
   }
 
   isLevelSelected(level: ErrorLevel): boolean {

@@ -1,7 +1,16 @@
 <div class="app-container">
-  <nav class="app-nav">
-    <a routerLink="/" routerLinkActive="active" class="nav-link">Dashboard</a>
-    <a routerLink="/errors" routerLinkActive="active" class="nav-link">Error Log</a>
+  <nav class="app-nav" *ngIf="session$ | async as session">
+    <div class="nav-links">
+      <a routerLink="/dashboard" routerLinkActive="active" class="nav-link">Dashboard</a>
+      <a routerLink="/errors" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="nav-link">
+        Journal des erreurs
+      </a>
+      <a routerLink="/simulator" routerLinkActive="active" class="nav-link">Simulateur</a>
+    </div>
+    <div class="nav-user">
+      <span class="user-email">{{ session.username }}</span>
+      <button type="button" class="btn-logout" (click)="logout()">Déconnexion</button>
+    </div>
   </nav>
   <router-outlet></router-outlet>
 </div>

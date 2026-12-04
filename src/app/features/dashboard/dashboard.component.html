@@ -1,7 +1,10 @@
 <div class="dashboard">
   <div class="dashboard__header">
-    <h1 class="dashboard__title">Error Monitor Dashboard</h1>
-    <button class="btn-clear" (click)="clearAllErrors()">Clear All Errors</button>
+    <h1 class="dashboard__title">Tableau de bord des erreurs</h1>
+    <div class="header-actions">
+      <a routerLink="/simulator" class="btn-sim">Simuler des erreurs</a>
+      <button type="button" class="btn-clear" (click)="clearAllErrors()">Tout effacer</button>
+    </div>
   </div>
 
   <div class="dashboard__stats">
@@ -13,7 +16,7 @@
 
   <div class="dashboard__content">
     <div class="dashboard__section">
-      <h2 class="section-title">Error Level Distribution</h2>
+      <h2 class="section-title">Répartition par niveau</h2>
       <div class="level-distribution">
         <div class="level-bar" *ngFor="let item of levelDistribution">
           <div class="level-bar__info">
@@ -21,8 +24,8 @@
             <span class="level-bar__count">{{ item.count }}</span>
           </div>
           <div class="level-bar__track">
-            <div 
-              class="level-bar__fill" 
+            <div
+              class="level-bar__fill"
               [style.width.%]="item.percentage"
               [style.background-color]="getLevelColor(item.level)"
             ></div>
@@ -33,10 +36,13 @@
     </div>
 
     <div class="dashboard__section">
-      <h2 class="section-title">Recent Errors</h2>
+      <h2 class="section-title">Erreurs récentes</h2>
       <div class="recent-errors">
-        <eem-error-table 
-          [errors]="filteredErrors$ | async" 
+        <eem-error-table
+          [errors]="recentErrors$ | async"
+          (rowClick)="onRowClick($event)"
+          (statusChange)="onStatusChange($event)"
+          (deleteClick)="onDeleteError($event)"
         ></eem-error-table>
       </div>
     </div>

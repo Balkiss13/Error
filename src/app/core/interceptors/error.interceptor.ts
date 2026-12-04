@@ -13,8 +13,8 @@ import { ErrorMonitorService } from '../services/error-monitor.service';
 
 @Injectable()
 export class ErrorInterceptor implements HttpInterceptor {
-  private ignoredUrls: string[] = [];
-  private ignoredStatuses: Set<number> = new Set([0]);
+  private ignoredUrls: string[] = ['/api/errors', '/api/auth'];
+  private ignoredStatuses: Set<number> = new Set();
 
   constructor(private errorMonitor: ErrorMonitorService) {}
 
@@ -53,15 +53,28 @@ export class ErrorInterceptor implements HttpInterceptor {
 
     if (error.status === 0) {
       this.errorMonitor.reportNetworkError(url, method, error.message);
-    } else {
-      this.errorMonitor.reportHttpError(
-        url,
-        error.status,
-        error.statusText || 'Unknown Error',
-        method,
-        error.error
-      );
+      return;
     }
+
+    const serverPayload = error.error as Record<string, unknown> | null;
+    if (serverPayload && typeof serverPayload === 'object' && serverPayload['type'] === 'SQL_ERROR') {
+      this.errorMonitor.reportSqlError(
+        String(serverPayload['query'] || 'Unknown SQL query'),
+        String(serverPayload['message'] || error.statusText || 'SQL query failed'),
+        String(serverPayload['component'] || 'Database'),
+        'CRITICAL',
+        { url, method, httpStatus: error.status, code: serverPayload['code'] }
+      );
+      return;
+    }
+
+    this.errorMonitor.reportHttpError(
+      url,
+      error.status,
+      error.statusText || 'Unknown Error',
+      method,
+      error.error
+    );
   }
 
   setIgnoredUrls(urls: string[]): void {

@@ -1,39 +1,73 @@
 <div class="error-table-container">
-  <table class="error-table" *ngIf="errors; else noErrors">
+  <table class="error-table" *ngIf="errors && errors.length > 0; else noErrors">
     <thead>
       <tr>
-        <th class="col-level">Level</th>
+        <th class="col-level sortable" (click)="toggleSort('level')">
+          Niveau{{ getSortIndicator('level') }}
+        </th>
+        <th class="col-time sortable" (click)="toggleSort('timestamp')">
+          Date et heure{{ getSortIndicator('timestamp') }}
+        </th>
+        <th class="col-component sortable" (click)="toggleSort('component')">
+          Composant{{ getSortIndicator('component') }}
+        </th>
+        <th class="col-source sortable" (click)="toggleSort('source')">
+          Source{{ getSortIndicator('source') }}
+        </th>
         <th class="col-message">Message</th>
-        <th class="col-component">Component</th>
-        <th class="col-source">Source</th>
-        <th class="col-time">Time</th>
-        <th class="col-status">Status</th>
+        <th class="col-status sortable" (click)="toggleSort('status')">
+          Statut{{ getSortIndicator('status') }}
+        </th>
+        <th class="col-actions" *ngIf="showActions">Actions</th>
       </tr>
     </thead>
     <tbody>
       <tr
-        *ngFor="let error of errors"
+        *ngFor="let error of sortedErrors"
         class="error-row"
         (click)="onRowClick(error)"
       >
         <td class="col-level">
           <eem-severity-badge [level]="error.level" size="small"></eem-severity-badge>
         </td>
-        <td class="col-message">
-          <div class="message-text">{{ error.message }}</div>
+        <td class="col-time">
+          <div class="datetime-exact">{{ formatDateTime(error.timestamp) }}</div>
+          <div class="datetime-relative">{{ getRelativeTime(error.timestamp) }}</div>
         </td>
         <td class="col-component">{{ error.component }}</td>
         <td class="col-source">{{ error.source }}</td>
-        <td class="col-time">{{ getRelativeTime(error.timestamp) }}</td>
+        <td class="col-message">
+          <div class="message-text" [title]="error.message">{{ error.message }}</div>
+        </td>
         <td class="col-status">
           <span class="status-badge status-{{ error.status.toLowerCase() }}">
             {{ error.status }}
           </span>
         </td>
+        <td class="col-actions" *ngIf="showActions" (click)="$event.stopPropagation()">
+          <div class="action-controls">
+            <select
+              class="status-select"
+              [value]="error.status"
+              (change)="onStatusSelect($event, error)"
+              aria-label="Changer le statut"
+            >
+              <option *ngFor="let st of statuses" [value]="st">{{ st }}</option>
+            </select>
+            <button
+              type="button"
+              class="btn-delete-row"
+              title="Supprimer cette erreur"
+              (click)="onDelete($event, error)"
+            >
+              Suppr.
+            </button>
+          </div>
+        </td>
       </tr>
     </tbody>
   </table>
   <ng-template #noErrors>
-    <div class="no-data">No errors to display</div>
+    <div class="no-data">Aucune erreur à afficher</div>
   </ng-template>
 </div>

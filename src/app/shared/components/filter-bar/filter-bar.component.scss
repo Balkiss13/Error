@@ -5,8 +5,53 @@
   padding: 1rem;
   margin-bottom: 1rem;
 
-  &__search {
+  &__top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
     margin-bottom: 1rem;
+  }
+
+  &__search {
+    flex: 1 1 280px;
+  }
+
+  &__dates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+  }
+
+  .period-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+
+  .date-inputs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  .date-label {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.75rem;
+    color: #94a3b8;
+  }
+
+  .date-input {
+    padding: 0.35rem 0.5rem;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 0.3rem;
+    color: #f1f5f9;
+    font-size: 0.75rem;
   }
 
   .search-input {
@@ -19,10 +64,7 @@
     font-size: 0.875rem;
     transition: border-color 0.2s;
 
-    &::placeholder {
-      color: #64748b;
-    }
-
+    &::placeholder { color: #64748b; }
     &:focus {
       outline: none;
       border-color: #e07a5f;
@@ -64,10 +106,7 @@
     cursor: pointer;
     transition: all 0.2s;
 
-    &:hover {
-      border-color: #475569;
-    }
-
+    &:hover { border-color: #475569; }
     &.active {
       background: #e07a5f;
       border-color: #e07a5f;

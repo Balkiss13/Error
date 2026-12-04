@@ -1,20 +1,60 @@
 <div class="filter-bar">
-  <div class="filter-bar__search">
-    <input
-      type="text"
-      class="search-input"
-      placeholder="Search errors..."
-      [value]="filter.searchQuery || ''"
-      (input)="onSearchChange($any($event.target).value)"
-    />
+  <div class="filter-bar__top">
+    <div class="filter-bar__search">
+      <input
+        type="text"
+        class="search-input"
+        placeholder="Rechercher par message, composant, stack trace, URL..."
+        [value]="filter.searchQuery || ''"
+        (input)="onSearchChange($any($event.target).value)"
+      />
+    </div>
+
+    <div class="filter-bar__dates">
+      <div class="period-presets">
+        <button type="button" class="filter-chip" [class.active]="activePeriod === 'all'" (click)="selectPeriod('all')">
+          Toutes
+        </button>
+        <button type="button" class="filter-chip" [class.active]="activePeriod === '24h'" (click)="selectPeriod('24h')">
+          24h
+        </button>
+        <button type="button" class="filter-chip" [class.active]="activePeriod === '7d'" (click)="selectPeriod('7d')">
+          7 derniers jours
+        </button>
+        <button type="button" class="filter-chip" [class.active]="activePeriod === '30d'" (click)="selectPeriod('30d')">
+          30 jours
+        </button>
+      </div>
+      <div class="date-inputs">
+        <label class="date-label">
+          Du
+          <input
+            type="date"
+            class="date-input"
+            [value]="getDateInputValue(filter.startDate)"
+            (change)="onStartDateChange($any($event.target).value)"
+          />
+        </label>
+        <label class="date-label">
+          Au
+          <input
+            type="date"
+            class="date-input"
+            [value]="getDateInputValue(filter.endDate)"
+            (change)="onEndDateChange($any($event.target).value)"
+          />
+        </label>
+      </div>
+    </div>
   </div>
 
   <div class="filter-bar__sections">
     <div class="filter-section">
-      <h4 class="filter-section__title">Level</h4>
+      <h4 class="filter-section__title">Niveau</h4>
       <div class="filter-section__options">
         <button
           *ngFor="let level of errorLevels"
+          type="button"
           class="filter-chip"
           [class.active]="isLevelSelected(level)"
           (click)="toggleLevel(level)"
@@ -25,10 +65,11 @@
     </div>
 
     <div class="filter-section">
-      <h4 class="filter-section__title">Status</h4>
+      <h4 class="filter-section__title">Statut</h4>
       <div class="filter-section__options">
         <button
           *ngFor="let status of errorStatuses"
+          type="button"
           class="filter-chip"
           [class.active]="isStatusSelected(status)"
           (click)="toggleStatus(status)"
@@ -43,6 +84,7 @@
       <div class="filter-section__options">
         <button
           *ngFor="let source of errorSources"
+          type="button"
           class="filter-chip"
           [class.active]="isSourceSelected(source)"
           (click)="toggleSource(source)"
@@ -53,10 +95,11 @@
     </div>
 
     <div class="filter-section" *ngIf="availableComponents.length > 0">
-      <h4 class="filter-section__title">Component</h4>
+      <h4 class="filter-section__title">Composant</h4>
       <div class="filter-section__options">
         <button
           *ngFor="let component of availableComponents"
+          type="button"
           class="filter-chip"
           [class.active]="isComponentSelected(component)"
           (click)="toggleComponent(component)"
@@ -68,6 +111,6 @@
   </div>
 
   <div class="filter-bar__actions">
-    <button class="btn-clear" (click)="onClear()">Clear All</button>
+    <button type="button" class="btn-clear" (click)="onClear()">Réinitialiser les filtres</button>
   </div>
 </div>

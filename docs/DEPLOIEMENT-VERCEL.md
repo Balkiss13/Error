@@ -33,11 +33,11 @@ git push -u origin main
 
 1. Aller sur [vercel.com](https://vercel.com) et se connecter
 2. Cliquer sur "Add New Project"
-3. Importer le dépôt GitHub `explorer-error-monitor`
+3. Importer le dépôt GitHub `Balkiss13/Error`
 4. Configurer le projet :
    - **Framework Preset**: Other
    - **Build Command**: `npm run vercel-build`
-   - **Output Directory**: `dist/explorer-error-monitor`
+   - **Output Directory**: `dist`
    - **Install Command**: `npm install`
 5. Cliquer sur "Deploy"
 
@@ -64,7 +64,7 @@ vercel
    - Directory: . (current directory)
    - Override settings? Yes
    - Build Command: npm run vercel-build
-   - Output Directory: dist/explorer-error-monitor
+   - Output Directory: dist
 
 ## Étape 3 : Configuration automatique
 
@@ -133,7 +133,7 @@ Vercel offre :
 ## Lien de démonstration
 
 Une fois déployé, mettez à jour le lien dans :
-- `README.md` (ligne 292)
-- `docs/DEFI-ERREURS.md` (ligne 76)
+- `README.md`
+- `docs/DEFI-ERREURS.md`
 
-Remplacez `http://localhost:4201/` par l'URL Vercel fournie.
+Ajoutez l'URL Vercel fournie avec les identifiants de démonstration (`admin@explorer.dev` / `AdminMonitor2026!`).

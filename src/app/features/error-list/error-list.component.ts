@@ -1,4 +1,11 @@
-import { Component, OnInit, ChangeDetectionStrategy, OnDestroy } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  OnDestroy
+} from '@angular/core';
+import { Router } from '@angular/router';
 import { Observable, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ErrorStoreService } from '../../core/services/error-store.service';
@@ -21,15 +28,21 @@ export class ErrorListComponent implements OnInit, OnDestroy {
   availableComponents: string[] = [];
   currentFilter: ErrorFilter = {};
 
-  constructor(private errorStore: ErrorStoreService) {}
+  constructor(
+    private errorStore: ErrorStoreService,
+    private router: Router,
+    private cdr: ChangeDetectorRef
+  ) {}
 
   ngOnInit(): void {
-    this.filteredErrors$.pipe(takeUntil(this.destroy$)).subscribe((errors) => {
-      this.availableComponents = [...new Set(errors.map((e) => e.component))];
+    this.errorStore.errors$.pipe(takeUntil(this.destroy$)).subscribe((errors) => {
+      this.availableComponents = [...new Set(errors.map((e) => e.component))].sort();
+      this.cdr.markForCheck();
     });
 
     this.filter$.pipe(takeUntil(this.destroy$)).subscribe((filter) => {
       this.currentFilter = filter;
+      this.cdr.markForCheck();
     });
   }
 
@@ -47,16 +60,15 @@ export class ErrorListComponent implements OnInit, OnDestroy {
   }
 
   onRowClick(error: ErrorLog): void {
-    // Navigate to error details (to be implemented with routing)
-    console.log('Navigate to error:', error.id);
+    this.router.navigate(['/errors', error.id]);
   }
 
-  updateErrorStatus(error: ErrorLog, status: ErrorStatus): void {
-    this.errorStore.updateError(error.id, { status });
+  onStatusChange(event: { error: ErrorLog; status: ErrorStatus }): void {
+    this.errorStore.updateError(event.error.id, { status: event.status });
   }
 
   deleteError(error: ErrorLog): void {
-    if (confirm(`Are you sure you want to delete this error?`)) {
+    if (confirm('Confirmer la suppression de cette erreur ?')) {
       this.errorStore.deleteError(error.id);
     }
   }
