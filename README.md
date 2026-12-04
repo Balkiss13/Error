@@ -40,7 +40,7 @@ L'interface d'administration permet de :
 
 1. Cloner le dépôt :
 ```bash
-git clone <repository-url>
+git clone https://github.com/Balkissdmi/Erreur.git
 cd explorer-error-monitor
 ```
 
